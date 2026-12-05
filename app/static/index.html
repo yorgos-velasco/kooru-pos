@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kooru · Punto de venta</title>
+<script src="/static/chart.umd.min.js"></script>
+<style>
+:root{--azul-oscuro:#dfe4ea;--azul:#d7dde5;--azul-claro:#f1f4f7;--verde:#14894f;--verde-osc:#0c6336;--rojo:#d1242f;--fondo:#eceff3;--panel:#ffffff;--borde:#c0c9d3;--cabecera:#e4e8ee;--texto:#1f2a36;--muted:#5d6b7a;--sel:#14894f}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;background:var(--fondo);color:var(--texto);height:100vh;overflow:hidden}
+.oculto{display:none!important}
+.muted{color:var(--muted)}
+.err{color:var(--rojo);font-weight:600;margin:6px 0;font-size:15px}
+.ok{color:var(--verde);font-weight:600}
+.pad{padding:10px}
+.espacio{flex:1}
+.n{text-align:right}
+.rojo{color:var(--rojo);font-weight:700}
+/* login */
+.login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#e6eaef,#c9d1db)}
+.login-box{width:400px;background:#fff;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:30px}
+.login-box h1{margin:0;font-size:30px;color:var(--texto);letter-spacing:.5px}
+.login-box .campo{margin-bottom:14px}
+.login-box input{font-size:18px;padding:10px 12px}
+.login-box .link{color:var(--azul);cursor:pointer;text-decoration:underline;font-size:14px}
+/* app */
+#app{display:flex;flex-direction:column;height:100vh}
+.topbar{background:var(--azul-oscuro);color:var(--texto);border-bottom:1px solid var(--borde);display:flex;align-items:center;gap:6px;padding:8px 10px;flex-wrap:wrap}
+.topbar .marca{font-weight:800;font-size:22px;margin-right:16px;letter-spacing:.5px;color:var(--texto)}
+.topbar button{background:#fff;border:1px solid #aeb8c4;color:var(--texto);padding:10px 14px;font-size:15px;border-radius:5px}
+.topbar button:hover{background:#f6f8fa}
+.topbar button.activo{background:#f6f8fa;color:var(--texto);font-weight:700;border-bottom:3px solid var(--verde)}
+.topbar .u{margin-left:auto;font-size:15px;opacity:.95;padding-right:10px}
+.modulo{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--panel);margin:8px;border:1px solid var(--borde);border-radius:6px;overflow:hidden}
+.titulo{background:var(--azul);color:var(--texto);border-bottom:1px solid var(--borde);font-weight:700;font-size:18px;padding:9px 14px;display:flex;justify-content:space-between;align-items:center}
+.barra{background:var(--cabecera);border-bottom:1px solid var(--borde);padding:9px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:15px "Segoe UI",Tahoma,Arial,sans-serif;cursor:pointer;color:var(--texto)}
+.barra button,.btn{background:#fff;border:1px solid #7f95ad;padding:10px 16px;border-radius:5px;min-height:42px;font-size:15px}
+.barra button:hover,.btn:hover{background:var(--azul-claro);border-color:var(--azul)}
+.btn-primario{background:var(--verde)!important;color:#fff!important;border-color:var(--verde-osc)!important}
+.btn-primario:hover{background:var(--verde-osc)!important}
+.btn-primario:disabled{opacity:.5}
+.peligro{color:var(--rojo)!important;border-color:#e8a4a8!important}
+input,select{font:16px "Segoe UI",Tahoma,Arial,sans-serif;padding:8px 10px;border:1px solid #7f95ad;border-radius:4px;background:#fff;color:var(--texto);min-height:40px}
+input:disabled{background:#eef1f5}
+label{font-size:14px;color:#33465a;font-weight:600}
+.campo{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.campo input,.campo select{width:100%}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.acciones{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.scan{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid var(--borde);flex-wrap:wrap;font-size:16px}
+.scan input{width:340px;font-size:22px;padding:8px 12px}
+.tabla{flex:1;overflow:auto;min-height:0}
+.grilla{width:100%;border-collapse:collapse;font-size:16px}
+.grilla th{position:sticky;top:0;background:var(--cabecera);border-bottom:2px solid #7f95ad;padding:9px 10px;text-align:left;font-size:15px;font-weight:700;color:var(--texto)}
+.grilla td{border-bottom:1px solid #dde6ef;padding:9px 10px}
+.grilla tbody tr:hover td{background:var(--azul-claro)}
+.grilla tr.sel td,.grilla tr.sel:hover td{background:var(--sel)!important;color:#fff}
+.grilla tr.sel .rojo{color:#ffd6d6!important}
+.grilla tr.sel input{color:#000}
+.grilla th.n,.grilla td.n{text-align:right}
+.grilla tr.tachado td{text-decoration:line-through;color:#8a94a3}
+.cant-in{width:100px;text-align:right;font-size:16px;padding:6px 8px}
+.totales{display:flex;gap:28px;align-items:center;justify-content:flex-end;padding:12px 16px;background:#f6f9fc;border-top:2px solid var(--azul);font-size:17px;flex-wrap:wrap}
+.total-g{font-size:22px;color:var(--verde-osc);font-weight:700}
+.total-g b{font-size:44px;font-weight:800}
+.cobrar-g{background:linear-gradient(#17a25d,var(--verde));color:#fff;border:0;border-radius:8px;font-size:26px;font-weight:800;padding:18px 40px;box-shadow:0 4px 0 var(--verde-osc),0 6px 14px rgba(0,0,0,.25);letter-spacing:.5px}
+.cobrar-g:hover{background:var(--verde-osc)}
+.cobrar-g small{font-size:15px;font-weight:600;opacity:.9;display:block}
+.kpis{display:flex;gap:12px;padding:10px;flex-wrap:wrap}
+.kpi{border:1px solid var(--borde);background:#f6f9fc;padding:10px 14px;min-width:170px;font-size:14px;color:var(--muted);border-radius:6px}
+.kpi b{display:block;font-size:22px;color:var(--texto);margin-top:3px}
+.sec{padding:10px;border-bottom:1px solid #dde6ef}
+.sec h3{margin:0 0 6px;font-size:16px;color:var(--texto)}
+.graficas{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px;overflow:auto}
+.graf{border:1px solid var(--borde);background:#fff;padding:10px;border-radius:6px}
+.graf h4{margin:0 0 8px;font-size:16px;color:var(--texto)}
+.graf canvas{max-height:300px}
+.cfg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:18px}
+.cfg-btn{padding:30px 12px;border:1px solid #7f95ad;background:#fff;font-size:18px;border-radius:8px;font-weight:600;color:var(--texto)}
+.cfg-btn:hover{border-color:var(--azul);background:var(--azul-claro)}
+/* modal */
+.modal-fondo{position:fixed;inset:0;background:rgba(11,30,50,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.35);width:min(900px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-t{background:var(--azul);color:var(--texto);border-bottom:1px solid var(--borde);font-weight:700;font-size:18px;padding:11px 16px;display:flex;justify-content:space-between;align-items:center}
+.modal-t button{background:none;border:0;color:var(--texto);font-size:24px;padding:0 8px}
+.modal-b{padding:16px;overflow:auto}
+.metodos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.metodo{padding:18px 6px;font-size:17px;border:2px solid #7f95ad;background:#f6f9fc;border-radius:6px;font-weight:600}
+.metodo.act{background:var(--verde);color:#fff;border-color:var(--verde-osc)}
+.cobro-total{font-size:56px;font-weight:800;color:var(--verde-osc);text-align:center;margin-top:4px}
+.tabla-m{max-height:380px;overflow:auto;border:1px solid var(--borde);margin-top:10px;border-radius:4px}
+.pv{background:#f4faf6}
+#aviso{position:fixed;top:14px;right:14px;padding:12px 16px;color:#fff;display:none;max-width:480px;z-index:90;box-shadow:0 4px 14px rgba(0,0,0,.3);border-radius:6px;font-size:16px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="login oculto">
+  <div class="login-box">
+    <h1>KOORU</h1>
+    <div class="muted" style="margin:2px 0 18px">Punto de venta</div>
+    <div class="campo"><label>Usuario</label><input id="l-usuario" autocomplete="off"></div>
+    <div class="campo"><label>PIN</label><input id="l-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div>
+    <button id="l-entrar" class="btn-primario" style="width:100%;padding:8px;font-size:14px">Entrar</button>
+    <p id="l-error" class="err"></p>
+    <p style="text-align:center;margin:14px 0 0"><span class="link" id="l-admin">Cambiar PIN de un usuario (administrador)</span></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="oculto">
+  <div class="topbar">
+    <span class="marca">KOORU</span>
+    <button data-m="ventas">F1 Ventas</button>
+    <button data-m="credito">F2 Crédito</button>
+    <button data-m="inventario">F3 Inventario</button>
+    <button data-m="pedidos">F4 Pedidos</button>
+    <button data-m="caja">F5 Caja</button>
+    <button data-m="promociones">F6 Promociones</button>
+    <button data-m="reportes">F7 Reportes</button>
+    <button data-m="config">F8 Configuración</button>
+    <span class="u" id="u-info"></span>
+    <button id="salir">Salir</button>
+  </div>
+
+  <!-- VENTAS -->
+  <section id="m-ventas" class="modulo">
+    <div class="titulo"><span>VENTA DE PRODUCTOS</span><span id="v-ticket"></span></div>
+    <div class="barra">
+      <button id="v-buscar">F2 Buscar</button>
+      <button id="v-cliente">F4 Cliente: <b id="v-cliente-n">Contado</b></button>
+      <button id="v-hist">F9 Historial</button>
+      <button id="v-borrar">Del Borrar artículo</button>
+      <button id="v-vaciar">Vaciar</button>
+    </div>
+    <div class="scan">
+      <label>Código del producto:</label>
+      <input id="v-codigo" autocomplete="off">
+      <span class="muted">Enter: agregar · + / -: subir o bajar cantidad del seleccionado</span>
+    </div>
+    <div class="tabla">
+      <table class="grilla">
+        <thead><tr><th>Código</th><th>Descripción</th><th class="n">Precio</th><th class="n">Cant.</th><th>Promoción</th><th class="n">Descuento</th><th class="n">Importe</th></tr></thead>
+        <tbody id="v-filas"></tbody>
+      </table>
+    </div>
+    <div class="totales">
+      <span>Artículos: <b id="v-arts">0</b></span>
+      <span>Subtotal: <b id="v-sub">$0.00</b></span>
+      <span>Descuento: <b id="v-desc">$0.00</b></span>
+      <span class="total-g">TOTAL <b id="v-total">$0.00</b></span>
+      <button id="v-cobrar" class="cobrar-g">COBRAR<small>F12</small></button>
+    </div>
+    <p id="v-msg" class="err pad" style="margin:0"></p>
+  </section>
+
+  <!-- CRÉDITO -->
+  <section id="m-credito" class="modulo oculto">
+    <div class="titulo"><span>CRÉDITO · CLIENTES</span></div>
+    <div class="barra">
+      <button id="c-nuevo">Nuevo cliente</button>
+      <button id="c-editar">Modificar</button>
+      <button id="c-abonar">Registrar abono</button>
+      <button id="c-cuenta">Estado de cuenta</button>
+      <button id="c-desact" class="peligro">Desactivar</button>
+      <span class="espacio"></span>
+      <input id="c-buscar" placeholder="Buscar cliente" style="width:220px">
+    </div>
+    <div class="tabla">
+      <table class="grilla">
+        <thead><tr><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th class="n">Límite</th><th class="n">Saldo</th><th class="n">Disponible</th></tr></thead>
+        <tbody id="c-filas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- INVENTARIO -->
+  <section id="m-inventario" class="modulo oculto">
+    <div class="titulo"><span>INVENTARIO DE PRODUCTOS</span></div>
+    <div class="barra">
+      <button id="i-nuevo">Nuevo</button>
+      <button id="i-editar">Modificar</button>
+      <button id="i-entrada">Entrada de stock</button>
+      <button id="i-merma">Merma</button>
+      <button id="i-toggle">Activar / Desactivar</button>
+      <button id="i-borrar" class="peligro">Eliminar</button>
+      <button id="i-deptos">Departamentos</button>
+      <button id="i-provs">Distribuidores</button>
+      <label style="margin-left:6px"><input type="checkbox" id="i-inactivos"> Ver inactivos</label>
+      <span class="espacio"></span>
+      <input id="i-buscar" placeholder="Buscar producto" style="width:220px">
+    </div>
+    <div class="tabla">
+      <table class="grilla">
+        <thead><tr><th>Código</th><th>Clave</th><th>Nombre</th><th>Departamento</th><th>Distribuidor</th><th class="n">Costo</th><th class="n">Precio</th><th class="n">Margen</th><th class="n">Existencia</th><th class="n">Mínimo</th><th>Lotes</th><th>Estado</th></tr></thead>
+        <tbody id="i-filas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PEDIDOS -->
+  <section id="m-pedidos" class="modulo oculto">
+    <div class="titulo"><span>PEDIDOS A DISTRIBUIDORES · NUEVO PEDIDO</span></div>
+    <div class="barra">
+      <label>Distribuidor:</label>
+      <select id="p-prov" style="width:230px"></select>
+      <button id="p-sugerir">Sugerencia de pedido</button>
+      <button id="p-historial">Historial de pedidos</button>
+      <button id="p-agregar">+ Producto</button>
+      <button id="p-nuevo">+ Producto nuevo</button>
+      <button id="p-quitar" class="peligro">Quitar línea</button>
+      <span class="espacio"></span>
+      <button id="p-crear" class="btn-primario">Crear pedido</button>
+    </div>
+    <div class="tabla">
+      <table class="grilla">
+        <thead><tr><th>Producto</th><th class="n">Costo</th><th class="n">Cantidad</th><th class="n">Subtotal</th></tr></thead>
+        <tbody id="p-filas"></tbody>
+      </table>
+    </div>
+    <div class="totales"><span class="total-g">Costo estimado <b id="p-total">$0.00</b></span></div>
+    <div id="p-verif" class="oculto" style="border-top:2px solid #2c5c99">
+      <div class="titulo" style="background:linear-gradient(#4f9a5e,#2f7a3f)"><span id="p-verif-t"></span><span></span></div>
+      <div class="tabla pv" style="max-height:260px">
+        <table class="grilla">
+          <thead><tr><th>Producto</th><th class="n">Pedido</th><th>Llegaron</th><th class="n">Costo</th><th>Lote</th><th>Caducidad</th><th></th></tr></thead>
+          <tbody id="pv-filas"></tbody>
+        </table>
+      </div>
+      <div class="barra">
+        <label>Total pagado al distribuidor:</label><input id="pv-pag" type="number" step="0.01" min="0" style="width:140px">
+        <span id="pv-dif" class="muted"></span>
+        <span class="espacio"></span>
+        <button id="pv-no" class="btn">Cancelar</button>
+        <button id="pv-ok" class="btn-primario">Confirmar llegada</button>
+      </div>
+      <p id="pv-msg" class="err pad" style="margin:0"></p>
+    </div>
+  </section>
+
+  <!-- CAJA -->
+  <section id="m-caja" class="modulo oculto">
+    <div class="titulo"><span>CAJA</span></div>
+    <div class="barra">
+      <label>Fecha:</label><input id="j-fecha" type="date">
+      <button id="j-ver">Ver</button>
+      <button id="j-reg" class="btn-primario">Registrar movimiento</button>
+    </div>
+    <div class="kpis" id="j-kpis"></div>
+    <div class="tabla">
+      <table class="grilla">
+        <thead><tr><th>Hora</th><th>Tipo</th><th>Flujo</th><th class="n">Monto</th><th>Descripción</th></tr></thead>
+        <tbody id="j-filas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PROMOCIONES -->
+  <section id="m-promociones" class="modulo oculto">
+    <div class="titulo"><span>PROMOCIONES</span></div>
+    <div class="barra">
+      <button id="q-nueva" class="btn-primario">Nueva promoción</button>
+      <button id="q-toggle">Activar / Desactivar</button>
+      <button id="q-borrar" class="peligro">Eliminar</button>
+    </div>
+    <div class="tabla">
+      <table class="grilla">
+        <thead><tr><th>Nombre</th><th>Tipo</th><th>Producto</th><th>Regla</th><th>Vigencia</th><th>Estado</th></tr></thead>
+        <tbody id="q-filas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- REPORTES -->
+  <section id="m-reportes" class="modulo oculto">
+    <div class="titulo"><span>REPORTES</span></div>
+    <div class="barra">
+      <label>Desde</label><input id="r-desde" type="date">
+      <label>Hasta</label><input id="r-hasta" type="date">
+      <button id="r-ver" class="btn-primario">Actualizar</button>
+      <span id="r-msg" class="err"></span>
+    </div>
+    <div class="kpis" id="r-kpis"></div>
+    <div class="tabla">
+      <div class="graficas">
+        <div class="graf"><h4>Ventas por día</h4><canvas id="g1"></canvas></div>
+        <div class="graf"><h4>Formas de pago</h4><canvas id="g2"></canvas></div>
+        <div class="graf"><h4>Ventas por departamento</h4><canvas id="g3"></canvas></div>
+        <div class="graf"><h4>Productos más vendidos (unidades)</h4><canvas id="g4"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIGURACIÓN -->
+  <section id="m-config" class="modulo oculto">
+    <div class="titulo"><span>CONFIGURACIÓN</span></div>
+    <div class="cfg-grid" id="cfg-grid"></div>
+  </section>
+</div>
+
+<!-- MODAL GENERAL -->
+<div id="modal" class="modal-fondo oculto">
+  <div class="modal">
+    <div class="modal-t"><span id="modal-t"></span><button id="modal-x" title="Cerrar (Esc)">×</button></div>
+    <div class="modal-b" id="modal-b"></div>
+  </div>
+</div>
+<div id="aviso"></div>
+
+<script>
+// ================= utilidades =================
+const $ = id => document.getElementById(id);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dinero = n => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const r2 = n => Math.round(Number(n) * 100) / 100;
+const r3 = n => Math.round(Number(n) * 1000) / 1000;
+const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const ETIQ = { EFECTIVO: "Efectivo", TARJETA: "Tarjeta", TRANSFERENCIA: "Transferencia", CREDITO: "Crédito" };
+const TIPOS_PROMO = {
+  NXM: "Lleva N, paga M (2x1, 3x2…)",
+  DESC_PCT: "Porcentaje de descuento en un producto",
+  MAYOREO: "Precio especial al comprar N piezas o más",
+  SEGUNDO_PCT: "Segunda pieza con descuento (2da al 50%…)",
+  CARRITO_PCT: "Descuento en la venta si llega a un monto",
+};
+
+let token = sessionStorage.getItem("token");
+let usuario = JSON.parse(sessionStorage.getItem("usuario") || "null");
+let cfg = {};
+let modulo = "ventas";
+let modalEnter = null;
+let cat = { deps: [], provs: [] };
+let vTicket = 1, vQty = 1;
+
+function aviso(texto, tipo = "ok") {
+  const a = $("aviso");
+  a.textContent = texto;
+  a.style.background = tipo === "ok" ? "#2f7a3f" : "#b00020";
+  a.style.display = "block";
+  clearTimeout(aviso.t);
+  aviso.t = setTimeout(() => a.style.display = "none", 4200);
+}
+
+async function api(ruta, opts = {}) {
+  const h = { "Content-Type": "application/json" };
+  if (token) h["x-sesion"] = token;
+  const res = await fetch(ruta, { ...opts, headers: h });
+  let datos = null;
+  try { datos = await res.json(); } catch (_) {}
+  if (res.status === 401 && token && !ruta.startsWith("/login")) {
+    cerrarSesion();
+    throw new Error("Tu sesión expiró. Entra de nuevo.");
+  }
+  if (!res.ok) {
+    let m = datos?.detail;
+    if (Array.isArray(m)) m = m.map(e => e.msg).join("; ");
+    throw new Error(m || ("Error " + res.status));
+  }
+  return datos;
+}
+
+function abrirModal(titulo, html) {
+  $("modal-t").textContent = titulo;
+  $("modal-b").innerHTML = html;
+  $("modal").classList.remove("oculto");
+  modalEnter = null;
+  return $("modal-b");
+}
+function cerrarModal() {
+  $("modal").classList.add("oculto");
+  $("modal-b").innerHTML = "";
+  modalEnter = null;
+}
+$("modal-x").onclick = cerrarModal;
+
+// ================= sesión =================
+function mostrarLogin() {
+  $("app").classList.add("oculto");
+  $("login").classList.remove("oculto");
+  $("l-pin").value = "";
+  $("l-error").textContent = "";
+  $("l-usuario").focus();
+}
+
+async function entrar() {
+  $("l-error").textContent = "";
+  try {
+    const r = await api("/login", { method: "POST", body: JSON.stringify({ nombre: $("l-usuario").value.trim(), pin: $("l-pin").value }) });
+    token = r.token;
+    usuario = r.usuario;
+    sessionStorage.setItem("token", token);
+    sessionStorage.setItem("usuario", JSON.stringify(usuario));
+    await iniciarApp();
+  } catch (e) {
+    $("l-error").textContent = e.message;
+  }
+}
+$("l-entrar").onclick = entrar;
+$("l-pin").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+$("l-usuario").addEventListener("keydown", e => { if (e.key === "Enter") $("l-pin").focus(); });
+
+async function iniciarApp() {
+  $("login").classList.add("oculto");
+  $("app").classList.remove("oculto");
+  $("u-info").textContent = usuario.nombre + " · " + (usuario.rol === "ADMIN" ? "Administrador" : "Cajero");
+  cfg = await api("/configuracion").catch(() => ({}));
+  ir("ventas");
+}
+
+function cerrarSesion() {
+  token = null; usuario = null;
+  sessionStorage.clear();
+  vCarrito = []; vSel = -1; vCalc = null; vCliente = null; vCliNombre = "Contado";
+  mostrarLogin();
+}
+
+async function salir() {
+  try { if (token) await api("/sesion", { method: "DELETE" }); } catch (_) {}
+  cerrarSesion();
+}
+$("salir").onclick = salir;
+
+// cambio de PIN de otro usuario (solo con credenciales de administrador)
+$("l-admin").onclick = () => {
+  abrirModal("Cambiar PIN de un usuario", `
+    <p class="muted" style="margin-top:0">Solo un administrador puede hacer este cambio. Escribe sus datos y los del usuario al que se cambiará el PIN.</p>
+    <div class="grid-2">
+      <div class="campo"><label>Administrador</label><input id="ap-an"></div>
+      <div class="campo"><label>PIN del administrador</label><input id="ap-ap" type="password" inputmode="numeric" maxlength="8"></div>
+      <div class="campo"><label>Usuario a cambiar</label><input id="ap-un"></div>
+      <div class="campo"><label>Nuevo PIN (4 a 8 dígitos)</label><input id="ap-np" type="password" inputmode="numeric" maxlength="8"></div>
+    </div>
+    <p id="ap-e" class="err"></p>
+    <div class="acciones"><button class="btn" id="ap-no">Cancelar</button><button class="btn-primario" id="ap-ok">Cambiar PIN</button></div>`);
+  const g = async () => {
+    try {
+      await api("/admin/cambiar-pin", { method: "POST", body: JSON.stringify({
+        admin_nombre: $("ap-an").value.trim(), admin_pin: $("ap-ap").value,
+        usuario_nombre: $("ap-un").value.trim(), nuevo_pin: $("ap-np").value }) });
+      cerrarModal();
+      aviso("PIN actualizado. Ya puede entrar con su nuevo PIN.");
+    } catch (e) { $("ap-e").textContent = e.message; }
+  };
+  $("ap-ok").onclick = g; modalEnter = g; $("ap-no").onclick = cerrarModal;
+};
+
+// ================= navegación y teclas =================
+const RENDER = {
+  ventas: iniVentas, credito: cargarCredito, inventario: cargarInventario, pedidos: iniPedidos,
+  caja: cargarCaja, promociones: cargarPromos, reportes: cargarReportes, config: iniConfig,
+};
+
+function ir(m) {
+  modulo = m;
+  $$(".modulo").forEach(x => x.classList.toggle("oculto", x.id !== "m-" + m));
+  $$(".topbar [data-m]").forEach(b => b.classList.toggle("activo", b.dataset.m === m));
+  RENDER[m]().catch(e => aviso(e.message, "error"));
+}
+$$(".topbar [data-m]").forEach(b => b.onclick = () => ir(b.dataset.m));
+
+document.addEventListener("keydown", e => {
+  if (!$("modal").classList.contains("oculto")) {
+    if (e.key === "Escape") cerrarModal();
+    else if (e.key === "Enter" && modalEnter && e.target.tagName !== "TEXTAREA") { e.preventDefault(); modalEnter(); }
+    return;
+  }
+  if ($("app").classList.contains("oculto")) return;
+  const mapa = { F1: "ventas", F2: "credito", F3: "inventario", F4: "pedidos", F5: "caja", F6: "promociones", F7: "reportes", F8: "config" };
+  if (mapa[e.key]) { e.preventDefault(); ir(mapa[e.key]); return; }
+  if (modulo === "ventas") teclasVenta(e);
+});
+
+// ================= VENTAS =================
+let vCarrito = [], vSel = -1, vCalc = null, vCliente = null, vCliNombre = "Contado";
+
+async function iniVentas() {
+  $("v-ticket").textContent = "Ticket " + vTicket;
+  pintarVenta();
+  $("v-codigo").focus();
+  if (vCarrito.length && !vCalc) await recalcular();
+}
+
+async function recalcular() {
+  if (!vCarrito.length) { vCalc = null; pintarVenta(); return; }
+  try {
+    vCalc = await api("/ventas/calcular", { method: "POST", body: JSON.stringify({ items: vCarrito.map(i => ({ codigo: i.codigo, cantidad: i.cantidad })) }) });
+    $("v-msg").textContent = "";
+  } catch (e) {
+    vCalc = null;
+    $("v-msg").textContent = e.message;
+  }
+  pintarVenta();
+}
+
+function pintarVenta() {
+  $("v-filas").innerHTML = vCarrito.map((it, i) => {
+    const L = vCalc?.lineas?.[i];
+    const bruto = r2(it.precio * it.cantidad);
+    const imp = L ? L.subtotal : bruto;
+    const desc = r2(bruto - imp);
+    return `<tr class="${i === vSel ? "sel" : ""}" data-i="${i}">
+      <td>${esc(it.codigo)}</td><td>${esc(it.nombre)}</td><td class="n">${dinero(it.precio)}</td>
+      <td class="n"><input class="cant-in" data-q="${i}" type="number" min="0" step="any" value="${it.cantidad}"></td>
+      <td>${esc(L?.promocion || "")}</td>
+      <td class="n rojo">${desc > 0 ? "-" + dinero(desc) : ""}</td>
+      <td class="n">${dinero(imp)}</td></tr>`;
+  }).join("") || '<tr><td colspan="7" class="muted pad">Escanea un producto o usa F2 para buscar.</td></tr>';
+  $$("#v-filas tr[data-i]").forEach(tr => tr.onclick = e => {
+    if (e.target.tagName !== "INPUT") { vSel = Number(tr.dataset.i); pintarVenta(); }
+  });
+  $$("#v-filas .cant-in").forEach(inp => {
+    inp.onfocus = () => { vSel = Number(inp.dataset.q); };
+    inp.onchange = () => {
+      const i = Number(inp.dataset.q), v = Number(inp.value);
+      if (v > 0) vCarrito[i].cantidad = r3(v);
+      else vCarrito.splice(i, 1);
+      vSel = Math.min(i, vCarrito.length - 1);
+      recalcular();
+    };
+  });
+  $("v-arts").textContent = vCarrito.reduce((n, i) => n + i.cantidad, 0);
+  $("v-sub").textContent = dinero(vCalc?.subtotal ?? 0);
+  $("v-desc").textContent = dinero(vCalc?.descuento ?? 0);
+  $("v-total").textContent = dinero(vCalc?.total ?? 0);
+  $("v-qty").textContent = vQty;
+  $("v-cliente-n").textContent = vCliNombre;
+}
+
+async function agregarCodigo(texto) {
+  const q = texto.trim();
+  $("v-msg").textContent = "";
+  if (!q) return;
+  try {
+    const lista = await api("/productos?q=" + encodeURIComponent(q));
+    const p = lista.find(x => x.codigo_barras === q || x.clave_interna === q) || (lista.length === 1 ? lista[0] : null);
+    if (!p) throw new Error(`No existe un producto activo con "${q}". Usa F2 para buscarlo.`);
+    agregarProducto(p, vQty);
+  } catch (e) {
+    $("v-msg").textContent = e.message;
+  }
+  $("v-codigo").value = "";
+  $("v-codigo").focus();
+}
+
+function agregarProducto(p, cant) {
+  const codigo = p.codigo_barras || p.clave_interna;
+  const ex = vCarrito.findIndex(i => i.codigo === codigo);
+  if (ex >= 0) { vCarrito[ex].cantidad = r3(vCarrito[ex].cantidad + cant); vSel = ex; }
+  else { vCarrito.push({ codigo, nombre: p.nombre, precio: p.precio_venta, cantidad: cant }); vSel = vCarrito.length - 1; }
+  vQty = 1;
+  recalcular();
+}
+
+$("v-codigo").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); agregarCodigo(e.target.value); } });
+$("v-buscar").onclick = () => buscarProductoModal();
+$("v-cliente").onclick = () => clienteModal();
+$("v-hist").onclick = () => historialVentas();
+$("v-borrar").onclick = () => borrarSel();
+$("v-vaciar").onclick = () => { vCarrito = []; vSel = -1; recalcular(); };
+$("v-cobrar").onclick = () => cobrar();
+
+function teclasVenta(e) {
+  // Dentro de una cantidad no se toca; en el código de barras solo si está vacío
+  if (e.target.tagName === "INPUT" && !e.key.startsWith("F")) {
+    const enCodigoVacio = e.target.id === "v-codigo" && e.target.value === "";
+    const esTeclaSaldo = ["+", "-", "Add", "Subtract"].includes(e.key);
+    if (!(enCodigoVacio && esTeclaSaldo)) return;
+  }
+  const acc = {
+    F2: () => buscarProductoModal(), F4: () => clienteModal(),
+    "+": () => cambiarCantidadSel(1), Add: () => cambiarCantidadSel(1),
+    "-": () => cambiarCantidadSel(-1), Subtract: () => cambiarCantidadSel(-1),
+    F9: () => historialVentas(), F12: () => cobrar(), Delete: () => borrarSel(),
+    ArrowDown: () => { if (vCarrito.length) { vSel = Math.min(vCarrito.length - 1, vSel + 1); pintarVenta(); } },
+    ArrowUp: () => { if (vCarrito.length) { vSel = Math.max(0, vSel - 1); pintarVenta(); } },
+  };
+  if (acc[e.key]) { e.preventDefault(); acc[e.key](); }
+}
+
+function cambiarCantidadSel(delta) {
+  if (!vCarrito.length) return;
+  if (vSel < 0 || !vCarrito[vSel]) vSel = vCarrito.length - 1;
+  const it = vCarrito[vSel];
+  const nueva = r3(it.cantidad + delta);
+  if (nueva <= 0) vCarrito.splice(vSel, 1);
+  else it.cantidad = nueva;
+  vSel = Math.min(vSel, vCarrito.length - 1);
+  recalcular();
+}
+
+function borrarSel() {
+  if (vSel < 0 || !vCarrito[vSel]) return aviso("Selecciona un artículo", "error");
+  vCarrito.splice(vSel, 1);
+  vSel = Math.min(vSel, vCarrito.length - 1);
+  recalcular();
+}
+
+async function buscarProductoModal() {
+  let lista = [];
+  abrirModal("Buscar producto (F2)", `
+    <input id="bp-q" placeholder="Nombre, código o clave" style="width:100%;font-size:15px;padding:6px">
+    <p class="muted" style="margin:6px 0">Enter agrega el primero · clic en una fila para agregarlo.</p>
+    <div class="tabla-m"><table class="grilla"><thead><tr><th>Código</th><th>Descripción</th><th class="n">Precio</th><th class="n">Existencia</th></tr></thead><tbody id="bp-f"></tbody></table></div>`);
+  const pintar = () => {
+    $("bp-f").innerHTML = lista.map((p, i) => `<tr data-i="${i}" style="cursor:pointer">
+      <td>${esc(p.codigo_barras || p.clave_interna)}</td><td>${esc(p.nombre)}</td>
+      <td class="n">${dinero(p.precio_venta)}</td><td class="n">${p.stock_actual}</td></tr>`).join("")
+      || '<tr><td colspan="4" class="muted">Sin resultados</td></tr>';
+    $$("#bp-f tr[data-i]").forEach(tr => tr.onclick = () => { agregarProducto(lista[Number(tr.dataset.i)], vQty); cerrarModal(); });
+  };
+  $("bp-q").addEventListener("input", async e => {
+    lista = await api("/productos?q=" + encodeURIComponent(e.target.value.trim())).catch(() => []);
+    pintar();
+  });
+  modalEnter = () => { if (lista.length) { agregarProducto(lista[0], vQty); cerrarModal(); } };
+  $("bp-q").focus();
+  lista = await api("/productos").catch(() => []);
+  pintar();
+}
+
+async function clienteModal() {
+  const lista = await api("/clientes");
+  abrirModal("Cliente (F4)", `
+    <div class="campo"><label>Cliente de la venta</label>
+      <select id="cl-s"><option value="">Venta de contado</option>
+        ${lista.map(c => `<option value="${c.id}" ${c.id === vCliente ? "selected" : ""}>${esc(c.nombre)} · disponible ${dinero(c.limite_credito - c.saldo_actual)}</option>`).join("")}
+      </select></div>
+    <div class="acciones"><button class="btn-primario" id="cl-ok">Aceptar</button></div>`);
+  const g = () => {
+    const v = $("cl-s").value;
+    vCliente = v ? Number(v) : null;
+    vCliNombre = v ? $("cl-s").selectedOptions[0].text.split(" · ")[0] : "Contado";
+    cerrarModal(); pintarVenta(); $("v-codigo").focus();
+  };
+  $("cl-ok").onclick = g; modalEnter = g;
+}
+
+async function cobrar() {
+  if (!vCarrito.length) return aviso("El carrito está vacío", "error");
+  if (!vCalc) await recalcular();
+  if (!vCalc) return aviso("No se pudo calcular la venta", "error");
+  const total = vCalc.total;
+  const arts = vCarrito.reduce((n, i) => n + i.cantidad, 0);
+  const clientes = await api("/clientes");
+  abrirModal("Cobrar venta", `
+    <div class="cobro-total">${dinero(total)}</div>
+    <p class="muted" style="text-align:center;margin:4px 0 0">Artículos: ${arts} · Descuento: ${dinero(vCalc.descuento)}${vCalc.promocion_carrito ? " (" + esc(vCalc.promocion_carrito) + ")" : ""}</p>
+    <div class="metodos">${["EFECTIVO", "TARJETA", "TRANSFERENCIA", "CREDITO"].map(m => `<button class="metodo${m === "EFECTIVO" ? " act" : ""}" data-met="${m}">${ETIQ[m]}</button>`).join("")}</div>
+    <div id="cb-ef" class="grid-2">
+      <div class="campo"><label>Efectivo recibido</label><input id="cb-rec" type="number" step="0.01" value="${total.toFixed(2)}"></div>
+      <div class="campo"><label>Cambio</label><input id="cb-cam" disabled value="$0.00"></div>
+    </div>
+    <div id="cb-cr" class="campo oculto"><label>Cliente a crédito</label>
+      <select id="cb-cli"><option value="">Elige cliente</option>
+        ${clientes.map(c => `<option value="${c.id}" ${c.id === vCliente ? "selected" : ""}>${esc(c.nombre)} · disponible ${dinero(c.limite_credito - c.saldo_actual)}</option>`).join("")}
+      </select></div>
+    <p id="cb-err" class="err"></p>
+    <div class="acciones"><button class="btn" id="cb-no">Cancelar (Esc)</button>
+      <button class="btn-primario" id="cb-ok" style="font-size:14px;padding:8px 16px">Confirmar venta (Enter)</button></div>`);
+
+  let met = "EFECTIVO";
+  const pintarCambio = () => { $("cb-cam").value = dinero(Math.max(0, Number($("cb-rec").value || 0) - total)); };
+  $$("[data-met]").forEach(bt => bt.onclick = () => {
+    met = bt.dataset.met;
+    $$("[data-met]").forEach(x => x.classList.toggle("act", x === bt));
+    $("cb-ef").classList.toggle("oculto", met !== "EFECTIVO");
+    $("cb-cr").classList.toggle("oculto", met !== "CREDITO");
+    $("cb-err").textContent = "";
+  });
+  $("cb-rec").oninput = pintarCambio;
+  pintarCambio();
+
+  const confirmar = async () => {
+    $("cb-err").textContent = "";
+    try {
+      let monto = total, cli = vCliente;
+      if (met === "EFECTIVO") {
+        monto = Number($("cb-rec").value || 0);
+        if (monto + 0.001 < total) throw new Error("El efectivo recibido es menor al total");
+      }
+      if (met === "CREDITO") {
+        cli = Number($("cb-cli").value || 0) || null;
+        if (!cli) throw new Error("Elige el cliente para la venta a crédito");
+      }
+      $("cb-ok").disabled = true;
+      const r = await api("/ventas", { method: "POST", body: JSON.stringify({
+        cliente_id: cli || null,
+        items: vCarrito.map(i => ({ codigo: i.codigo, cantidad: i.cantidad })),
+        pagos: [{ metodo: met, monto: r2(monto) }],
+      }) });
+      cerrarModal();
+      aviso(`Venta ${r.id} registrada: ${dinero(r.total)}` + (r.cambio > 0 ? ` · Cambio ${dinero(r.cambio)}` : ""));
+      if (cfg.imprimir_automatico === "1") imprimirTicket(await api(`/ventas/${r.id}/detalle`));
+      vCarrito = []; vSel = -1; vCalc = null; vCliente = null; vCliNombre = "Contado"; vQty = 1; vTicket++;
+      $("v-ticket").textContent = "Ticket " + vTicket;
+      pintarVenta();
+      $("v-codigo").focus();
+    } catch (e) {
+      $("cb-err").textContent = e.message;
+      $("cb-ok").disabled = false;
+    }
+  };
+  $("cb-ok").onclick = confirmar;
+  modalEnter = confirmar;
+  $("cb-no").onclick = cerrarModal;
+}
+
+async function historialVentas() {
+  abrirModal("Historial de ventas (F9)", `
+    <div class="barra" style="border:0;background:none;padding:0">
+      <label>Fecha</label><input id="h-f" type="date" value="${hoy()}"><button class="btn" id="h-ver">Ver</button>
+    </div>
+    <div class="tabla-m"><table class="grilla"><thead><tr><th>#</th><th>Hora</th><th class="n">Total</th><th>Estado</th><th></th></tr></thead><tbody id="h-filas"></tbody></table></div>
+    <div id="h-det"></div>`);
+  const cargar = async () => {
+    const f = $("h-f").value || hoy();
+    const lista = await api("/ventas?fecha=" + f);
+    $("h-filas").innerHTML = lista.map(v => `<tr>
+      <td>${v.id}</td><td>${esc(String(v.fecha_venta).slice(11, 16))}</td><td class="n">${dinero(v.total)}</td>
+      <td>${v.estado === "CANCELADA" ? '<span class="err">Cancelada</span>' : "Completada"}</td>
+      <td style="white-space:nowrap">
+        <button class="btn" data-ver="${v.id}">Ver</button>
+        <button class="btn" data-tk="${v.id}">Ticket</button>
+        ${v.estado === "COMPLETADA" && f === hoy() ? `<button class="btn peligro" data-can="${v.id}">Cancelar</button>` : ""}
+      </td></tr>`).join("") || '<tr><td colspan="5" class="muted">Sin ventas en esta fecha</td></tr>';
+    $$("#h-filas [data-ver]").forEach(b => b.onclick = () => verDetalleVenta(b.dataset.ver));
+    $$("#h-filas [data-tk]").forEach(b => b.onclick = () => api(`/ventas/${b.dataset.tk}/detalle`).then(imprimirTicket).catch(e => aviso(e.message, "error")));
+    $$("#h-filas [data-can]").forEach(b => b.onclick = async () => {
+      if (!confirm("¿Cancelar esta venta? Se regresa el stock y el crédito si lo hubo.")) return;
+      try { await api(`/ventas/${b.dataset.can}/cancelar`, { method: "POST" }); aviso("Venta cancelada"); cargar(); }
+      catch (e) { aviso(e.message, "error"); }
+    });
+  };
+  $("h-ver").onclick = () => cargar().catch(e => aviso(e.message, "error"));
+  $("h-f").onchange = () => cargar().catch(e => aviso(e.message, "error"));
+  cargar().catch(e => aviso(e.message, "error"));
+}
+
+async function verDetalleVenta(id) {
+  const v = await api(`/ventas/${id}/detalle`);
+  $("h-det").innerHTML = `<div class="sec"><h3>Venta #${v.id} · ${esc(String(v.fecha_venta))} · Atendió: ${esc(v.cajero)}${v.cliente ? " · Cliente: " + esc(v.cliente) : ""}</h3>
+    <table class="grilla"><thead><tr><th>Producto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr></thead>
+    <tbody>${v.lineas.map(l => `<tr><td>${esc(l.nombre)}</td><td class="n">${l.cantidad}</td><td class="n">${dinero(l.precio_unitario)}</td><td class="n">${dinero(l.subtotal)}</td></tr>`).join("")}</tbody></table>
+    <p>${v.pagos.map(p => `${ETIQ[p.metodo_pago] || p.metodo_pago}: ${dinero(p.monto_pagado)}`).join(" · ")} · <b>Total ${dinero(v.total)}</b> · Cambio ${dinero(v.cambio_entregado)}</p></div>`;
+}
+
+// ================= ticket =================
+function htmlTicket(v) {
+  const c = cfg;
+  const ancho = c.ancho_ticket === "58" ? "58mm" : "80mm";
+  const lineas = (v.lineas || []).map(l => `<div class="it">${esc(l.nombre)}</div>
+    <div class="fl"><span>${l.cantidad} x ${dinero(l.precio_unitario)}</span><span>${dinero(l.subtotal)}</span></div>`).join("");
+  const pagosHtml = (v.pagos || []).map(p => `<div class="fl"><span>${esc(ETIQ[p.metodo_pago] || p.metodo_pago)}</span><span>${dinero(p.monto_pagado)}</span></div>`).join("");
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Ticket ${esc(v.id)}</title><style>
+    @page{size:${ancho} auto;margin:2mm}
+    body{font-family:"Courier New",monospace;width:${ancho};margin:0 auto;font-size:12px;color:#000}
+    .c{text-align:center}.b{font-weight:bold}hr{border:0;border-top:1px dashed #000;margin:6px 0}
+    .fl{display:flex;justify-content:space-between}.it{margin-top:4px}.fin{font-size:14px;font-weight:bold}
+  </style></head><body>
+    <div class="c b">${esc(c.nombre_negocio || "")}</div>
+    ${c.direccion ? `<div class="c">${esc(c.direccion)}</div>` : ""}
+    ${c.telefono ? `<div class="c">Tel. ${esc(c.telefono)}</div>` : ""}
+    ${c.identificador_fiscal ? `<div class="c">${esc(c.identificador_fiscal)}</div>` : ""}
+    <hr><div>Ticket: ${esc(v.id)}</div><div>Fecha: ${esc(String(v.fecha_venta))}</div>
+    ${c.mostrar_cajero === "1" && v.cajero ? `<div>Atendió: ${esc(v.cajero)}</div>` : ""}
+    ${v.cliente ? `<div>Cliente: ${esc(v.cliente)}</div>` : ""}
+    <hr>${lineas}<hr>
+    <div class="fl fin"><span>TOTAL</span><span>${dinero(v.total)}</span></div>
+    ${pagosHtml}
+    ${v.cambio_entregado > 0 ? `<div class="fl"><span>Cambio</span><span>${dinero(v.cambio_entregado)}</span></div>` : ""}
+    <hr><div class="c">${esc(c.leyenda_pie || "")}</div>
+  </body></html>`;
+}
+
+function imprimirTicket(v) {
+  const w = window.open("", "_blank", "width=420,height=640");
+  if (!w) return aviso("El navegador bloqueó la ventana del ticket. Permite ventanas emergentes.", "error");
+  w.document.open(); w.document.write(htmlTicket(v)); w.document.close();
+  setTimeout(() => w.print(), 300);
+}
+
+// ================= CRÉDITO (clientes) =================
+let cLista = [], cSel = null;
+
+async function cargarCredito() {
+  cLista = await api("/clientes?q=" + encodeURIComponent($("c-buscar").value.trim()));
+  if (!cLista.find(c => c.id === cSel)) cSel = null;
+  pintarCredito();
+}
+$("c-buscar").addEventListener("input", () => cargarCredito().catch(e => aviso(e.message, "error")));
+
+function pintarCredito() {
+  $("c-filas").innerHTML = cLista.map(c => `<tr class="${c.id === cSel ? "sel" : ""}" data-id="${c.id}">
+    <td>${esc(c.nombre)}</td><td>${esc(c.telefono || "")}</td><td>${esc(c.direccion || "")}</td>
+    <td class="n">${dinero(c.limite_credito)}</td><td class="n">${dinero(c.saldo_actual)}</td>
+    <td class="n">${dinero(c.limite_credito - c.saldo_actual)}</td></tr>`).join("")
+    || '<tr><td colspan="6" class="muted pad">Sin clientes. Usa Nuevo cliente.</td></tr>';
+  $$("#c-filas tr[data-id]").forEach(tr => tr.onclick = () => { cSel = Number(tr.dataset.id); pintarCredito(); });
+  $("c-filas").ondblclick = () => editarCliente();
+}
+
+const clienteSelObj = () => cLista.find(c => c.id === cSel);
+
+function formCliente(c) {
+  return `<div class="grid-2">
+    <div class="campo"><label>Nombre *</label><input id="fc-n" value="${esc(c?.nombre || "")}"></div>
+    <div class="campo"><label>Teléfono</label><input id="fc-t" value="${esc(c?.telefono || "")}"></div>
+    <div class="campo"><label>Dirección</label><input id="fc-d" value="${esc(c?.direccion || "")}"></div>
+    <div class="campo"><label>Límite de crédito</label><input id="fc-l" type="number" min="0" value="${c ? c.limite_credito : 500}"></div>
+  </div><p id="fc-e" class="err"></p>
+  <div class="acciones"><button class="btn" id="fc-no">Cancelar</button><button class="btn-primario" id="fc-ok">Guardar</button></div>`;
+}
+
+function guardarClienteForm(id) {
+  const g = async () => {
+    try {
+      const body = { nombre: $("fc-n").value.trim(), telefono: $("fc-t").value.trim() || null,
+        direccion: $("fc-d").value.trim() || null, limite_credito: Number($("fc-l").value || 500) };
+      if (!body.nombre) throw new Error("El nombre es obligatorio");
+      if (id) await api(`/clientes/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+      else await api("/clientes", { method: "POST", body: JSON.stringify(body) });
+      cerrarModal(); aviso("Cliente guardado"); cargarCredito();
+    } catch (e) { $("fc-e").textContent = e.message; }
+  };
+  $("fc-ok").onclick = g; $("fc-no").onclick = cerrarModal;
+}
+
+$("c-nuevo").onclick = () => { abrirModal("Nuevo cliente", formCliente(null)); guardarClienteForm(null); };
+function editarCliente() {
+  const c = clienteSelObj();
+  if (!c) return aviso("Selecciona un cliente", "error");
+  abrirModal("Modificar cliente", formCliente(c));
+  guardarClienteForm(c.id);
+}
+$("c-editar").onclick = editarCliente;
+
+$("c-abonar").onclick = () => {
+  const c = clienteSelObj();
+  if (!c) return aviso("Selecciona un cliente", "error");
+  abrirModal(`Abono · ${c.nombre}`, `<p>Saldo actual: <b>${dinero(c.saldo_actual)}</b></p>
+    <div class="campo"><label>Monto del abono</label><input id="ab-m" type="number" step="0.01" min="0.01"></div>
+    <p id="ab-e" class="err"></p>
+    <div class="acciones"><button class="btn" id="ab-no">Cancelar</button><button class="btn-primario" id="ab-ok">Registrar abono</button></div>`);
+  const g = async () => {
+    try {
+      await api(`/clientes/${c.id}/abonos`, { method: "POST", body: JSON.stringify({ monto: Number($("ab-m").value) }) });
+      cerrarModal(); aviso("Abono registrado"); cargarCredito();
+    } catch (e) { $("ab-e").textContent = e.message; }
+  };
+  $("ab-ok").onclick = g; modalEnter = g; $("ab-no").onclick = cerrarModal;
+};
+
+$("c-cuenta").onclick = async () => {
+  const c = clienteSelObj();
+  if (!c) return aviso("Selecciona un cliente", "error");
+  const r = await api(`/clientes/${c.id}/cuenta`);
+  abrirModal(`Estado de cuenta · ${c.nombre}`, `
+    <div class="kpis" style="padding:0"><div class="kpi">Saldo<b>${dinero(r.cliente.saldo_actual)}</b></div>
+      <div class="kpi">Disponible<b>${dinero(r.disponible)}</b></div><div class="kpi">Límite<b>${dinero(r.cliente.limite_credito)}</b></div></div>
+    <div class="tabla-m"><table class="grilla"><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="n">Monto</th></tr></thead>
+    <tbody>${r.movimientos.map(m => `<tr><td>${esc(String(m.fecha_transaccion).slice(0, 16))}</td><td>${esc(m.tipo)}</td><td>${esc(m.descripcion)}</td><td class="n">${dinero(m.monto)}</td></tr>`).join("")
+      || '<tr><td colspan="4" class="muted">Sin movimientos</td></tr>'}</tbody></table></div>`);
+};
+
+$("c-desact").onclick = async () => {
+  const c = clienteSelObj();
+  if (!c) return aviso("Selecciona un cliente", "error");
+  if (!confirm(`¿Desactivar a ${c.nombre}? Dejará de aparecer en ventas.`)) return;
+  try { await api(`/clientes/${c.id}`, { method: "PATCH", body: JSON.stringify({ activo: false }) }); aviso("Cliente desactivado"); cargarCredito(); }
+  catch (e) { aviso(e.message, "error"); }
+};
+
+// ================= INVENTARIO =================
+let iLista = [], iSel = null;
+
+async function cargarCat() {
+  const [deps, provs] = await Promise.all([api("/departamentos"), api("/proveedores")]);
+  cat = { deps, provs };
+}
+const provNombre = id => cat.provs.find(p => p.id === id)?.nombre_empresa || "";
+
+async function cargarInventario() {
+  await cargarCat();
+  iLista = await api(`/productos?q=${encodeURIComponent($("i-buscar").value.trim())}&incluir_inactivos=${$("i-inactivos").checked}`);
+  if (!iLista.find(p => p.id === iSel)) iSel = null;
+  pintarInv();
+}
+$("i-buscar").addEventListener("input", () => cargarInventario().catch(e => aviso(e.message, "error")));
+$("i-inactivos").onchange = () => cargarInventario().catch(e => aviso(e.message, "error"));
+
+function pintarInv() {
+  $("i-filas").innerHTML = iLista.map(p => `<tr class="${p.id === iSel ? "sel" : ""}" data-id="${p.id}" style="${p.activo ? "" : "color:#8a94a3"}">
+    <td>${esc(p.codigo_barras || "")}</td><td>${esc(p.clave_interna || "")}</td><td>${esc(p.nombre)}</td>
+    <td>${esc(p.departamento || "")}</td><td>${esc(provNombre(p.proveedor_id))}</td>
+    <td class="n">${dinero(p.precio_compra)}</td><td class="n">${dinero(p.precio_venta)}</td>
+    <td class="n">${p.porcentaje_ganancia == null ? "-" : p.porcentaje_ganancia + "%"}</td>
+    <td class="n">${p.stock_actual}</td><td class="n">${p.stock_minimo}</td>
+    <td>${p.maneja_lote ? "Sí" : "No"}</td><td>${p.activo ? "Activo" : "Inactivo"}</td></tr>`).join("")
+    || '<tr><td colspan="12" class="muted pad">Sin productos</td></tr>';
+  $$("#i-filas tr[data-id]").forEach(tr => {
+    tr.onclick = () => { iSel = Number(tr.dataset.id); pintarInv(); };
+    tr.ondblclick = () => editarProducto();
+  });
+}
+
+const selProd = () => iLista.find(p => p.id === iSel);
+
+function formProducto(p) {
+  const dep = cat.deps.map(d => `<option value="${d.id}" ${p?.departamento_id === d.id ? "selected" : ""}>${esc(d.nombre)}</option>`).join("");
+  const pro = cat.provs.map(v => `<option value="${v.id}" ${p?.proveedor_id === v.id ? "selected" : ""}>${esc(v.nombre_empresa)}</option>`).join("");
+  return `<div class="grid-2">
+    <div class="campo"><label>Código de barras</label><input id="fp-c" value="${esc(p?.codigo_barras || "")}"></div>
+    <div class="campo"><label>Clave interna</label><input id="fp-k" value="${esc(p?.clave_interna || "")}"></div>
+    <div class="campo" style="grid-column:span 2"><label>Nombre *</label><input id="fp-n" value="${esc(p?.nombre || "")}"></div>
+    <div class="campo"><label>Departamento</label><select id="fp-d"><option value="">Sin departamento</option>${dep}</select></div>
+    <div class="campo"><label>Distribuidor habitual</label><select id="fp-p"><option value="">Sin distribuidor</option>${pro}</select></div>
+    <div class="campo"><label>Costo</label><input id="fp-co" type="number" step="0.01" min="0" value="${p ? p.precio_compra : ""}"></div>
+    <div class="campo"><label>Precio de venta</label><input id="fp-pv" type="number" step="0.01" min="0" value="${p ? p.precio_venta : ""}"></div>
+    <div class="campo"><label>Stock mínimo</label><input id="fp-m" type="number" min="0" value="${p ? p.stock_minimo : 5}"></div>
+    <div class="campo"><label><input id="fp-l" type="checkbox" ${(p ? p.maneja_lote : 1) ? "checked" : ""}> Controla lotes y caducidad</label></div>
+  </div><p id="fp-e" class="err"></p>
+  <div class="acciones"><button class="btn" id="fp-no">Cancelar</button><button class="btn-primario" id="fp-ok">Guardar</button></div>`;
+}
+
+function leerProducto() {
+  return {
+    codigo_barras: $("fp-c").value.trim() || null, clave_interna: $("fp-k").value.trim() || null,
+    nombre: $("fp-n").value.trim(),
+    departamento_id: $("fp-d").value ? Number($("fp-d").value) : null,
+    proveedor_id: $("fp-p").value ? Number($("fp-p").value) : null,
+    precio_compra: Number($("fp-co").value || 0), precio_venta: Number($("fp-pv").value || 0),
+    stock_minimo: Number($("fp-m").value || 0), maneja_lote: $("fp-l").checked,
+  };
+}
+
+function guardarProductoForm(id) {
+  const g = async () => {
+    try {
+      const d = leerProducto();
+      if (!d.nombre) throw new Error("El nombre es obligatorio");
+      if (!d.codigo_barras && !d.clave_interna) throw new Error("Escribe código de barras o clave interna");
+      if (id) await api(`/productos/${id}`, { method: "PATCH", body: JSON.stringify(d) });
+      else await api("/productos", { method: "POST", body: JSON.stringify({ ...d, unidad_medida: "PZA" }) });
+      cerrarModal(); aviso(id ? "Producto modificado" : "Producto guardado"); cargarInventario();
+    } catch (e) { $("fp-e").textContent = e.message; }
+  };
+  $("fp-ok").onclick = g; $("fp-no").onclick = cerrarModal;
+}
+
+$("i-nuevo").onclick = () => { abrirModal("Nuevo producto", formProducto(null)); guardarProductoForm(null); };
+function editarProducto() {
+  const p = selProd();
+  if (!p) return aviso("Selecciona un producto", "error");
+  abrirModal("Modificar producto", formProducto(p));
+  guardarProductoForm(p.id);
+}
+$("i-editar").onclick = editarProducto;
+
+$("i-entrada").onclick = () => {
+  const p = selProd();
+  if (!p) return aviso("Selecciona un producto", "error");
+  abrirModal(`Entrada de mercancía · ${p.nombre}`, `<div class="grid-2">
+      <div class="campo"><label>Cantidad</label><input id="en-c" type="number" step="any" min="0"></div>
+      <div class="campo"><label>Costo unitario (actualiza el costo)</label><input id="en-co" type="number" step="0.01" min="0" value="${p.precio_compra}"></div>
+      ${p.maneja_lote ? `<div class="campo"><label>Lote</label><input id="en-l"></div><div class="campo"><label>Caducidad</label><input id="en-cad" type="date"></div>` : ""}
+    </div><p class="muted">Existencia actual: ${p.stock_actual}</p><p id="en-e" class="err"></p>
+    <div class="acciones"><button class="btn" id="en-no">Cancelar</button><button class="btn-primario" id="en-ok">Agregar stock</button></div>`);
+  const g = async () => {
+    try {
+      await api("/inventario/entrada", { method: "POST", body: JSON.stringify({
+        producto_id: p.id, cantidad: Number($("en-c").value),
+        costo_unitario: $("en-co").value === "" ? null : Number($("en-co").value),
+        numero_lote: p.maneja_lote ? ($("en-l").value.trim() || null) : null,
+        fecha_caducidad: p.maneja_lote ? ($("en-cad").value || null) : null }) });
+      cerrarModal(); aviso("Stock agregado"); cargarInventario();
+    } catch (e) { $("en-e").textContent = e.message; }
+  };
+  $("en-ok").onclick = g; $("en-no").onclick = cerrarModal;
+};
+
+$("i-merma").onclick = () => {
+  const p = selProd();
+  if (!p) return aviso("Selecciona un producto", "error");
+  abrirModal(`Merma · ${p.nombre}`, `<div class="grid-2">
+      <div class="campo"><label>Cantidad</label><input id="mm-c" type="number" step="any" min="0"></div>
+      <div class="campo"><label>Motivo</label><input id="mm-m" placeholder="Ej. Caducado, dañado"></div></div>
+    <p id="mm-e" class="err"></p><div class="acciones"><button class="btn" id="mm-no">Cancelar</button><button class="btn-primario" id="mm-ok">Registrar merma</button></div>`);
+  const g = async () => {
+    try {
+      await api("/inventario/merma", { method: "POST", body: JSON.stringify({ producto_id: p.id, cantidad: Number($("mm-c").value), motivo: $("mm-m").value.trim() }) });
+      cerrarModal(); aviso("Merma registrada"); cargarInventario();
+    } catch (e) { $("mm-e").textContent = e.message; }
+  };
+  $("mm-ok").onclick = g; modalEnter = g; $("mm-no").onclick = cerrarModal;
+};
+
+$("i-toggle").onclick = async () => {
+  const p = selProd();
+  if (!p) return aviso("Selecciona un producto", "error");
+  try { await api(`/productos/${p.id}`, { method: "PATCH", body: JSON.stringify({ activo: !p.activo }) }); aviso(p.activo ? "Producto desactivado" : "Producto activado"); cargarInventario(); }
+  catch (e) { aviso(e.message, "error"); }
+};
+
+$("i-borrar").onclick = async () => {
+  const p = selProd();
+  if (!p) return aviso("Selecciona un producto", "error");
+  if (!confirm(`¿Eliminar "${p.nombre}"? Solo se permite si nunca tuvo ventas, compras ni movimientos.`)) return;
+  try { await api(`/productos/${p.id}`, { method: "DELETE" }); aviso("Producto eliminado"); cargarInventario(); }
+  catch (e) { aviso(e.message, "error"); }
+};
+
+$("i-deptos").onclick = () => {
+  const pintar = () => cargarCat().then(() => {
+    $("dp-l").innerHTML = cat.deps.map(d => `<tr><td>${esc(d.nombre)}</td></tr>`).join("") || '<tr><td class="muted">Sin departamentos</td></tr>';
+  });
+  abrirModal("Departamentos", `<div class="tabla-m" style="max-height:200px"><table class="grilla"><tbody id="dp-l"></tbody></table></div>
+    <div class="barra" style="border:0;background:none;padding:8px 0 0"><input id="dp-n" placeholder="Nombre del departamento" style="flex:1"><button class="btn-primario" id="dp-ok">Agregar</button></div>
+    <p id="dp-e" class="err"></p>`);
+  const g = async () => {
+    try { await api("/departamentos", { method: "POST", body: JSON.stringify({ nombre: $("dp-n").value.trim() }) }); $("dp-n").value = ""; pintar(); aviso("Departamento agregado"); }
+    catch (e) { $("dp-e").textContent = e.message; }
+  };
+  $("dp-ok").onclick = g; modalEnter = g;
+  pintar();
+};
+
+$("i-provs").onclick = () => {
+  const pintar = () => cargarCat().then(() => {
+    $("dv-l").innerHTML = cat.provs.map(p => `<tr><td>${esc(p.nombre_empresa)}</td><td>${esc(p.telefono || "")}</td></tr>`).join("") || '<tr><td colspan="2" class="muted">Sin distribuidores</td></tr>';
+  });
+  abrirModal("Distribuidores", `<div class="tabla-m" style="max-height:200px"><table class="grilla"><tbody id="dv-l"></tbody></table></div>
+    <div class="barra" style="border:0;background:none;padding:8px 0 0"><input id="dv-n" placeholder="Empresa" style="flex:1"><input id="dv-t" placeholder="Teléfono" style="width:140px"><button class="btn-primario" id="dv-ok">Agregar</button></div>
+    <p id="dv-e" class="err"></p>`);
+  const g = async () => {
+    try { await api("/proveedores", { method: "POST", body: JSON.stringify({ nombre_empresa: $("dv-n").value.trim(), telefono: $("dv-t").value.trim() || null }) }); $("dv-n").value = ""; $("dv-t").value = ""; pintar(); aviso("Distribuidor agregado"); }
+    catch (e) { $("dv-e").textContent = e.message; }
+  };
+  $("dv-ok").onclick = g; modalEnter = g;
+  pintar();
+};
+
+// ================= PEDIDOS (un solo bloque: nuevo pedido) =================
+let pLineas = [], pSel = -1, pVerif = null;
+
+async function iniPedidos() {
+  await cargarCat();
+  const actual = $("p-prov").value;
+  $("p-prov").innerHTML = '<option value="">Elige distribuidor</option>' + cat.provs.map(v => `<option value="${v.id}">${esc(v.nombre_empresa)}</option>`).join("");
+  if (actual) $("p-prov").value = actual;
+  pintarPedido();
+}
+
+function pintarPedido() {
+  $("p-filas").innerHTML = pLineas.map((l, i) => `<tr class="${i === pSel ? "sel" : ""}" data-i="${i}">
+    <td>${esc(l.nombre)}</td><td class="n">${dinero(l.costo)}</td>
+    <td class="n"><input data-q="${i}" type="number" min="0" step="any" value="${l.cantidad}" style="width:90px;text-align:right"></td>
+    <td class="n">${dinero(l.costo * l.cantidad)}</td></tr>`).join("")
+    || '<tr><td colspan="4" class="muted pad">Sin productos. Usa + Producto o Sugerencia de pedido.</td></tr>';
+  $$("#p-filas tr[data-i]").forEach(tr => tr.onclick = e => { if (e.target.tagName !== "INPUT") { pSel = Number(tr.dataset.i); pintarPedido(); } });
+  $$("#p-filas input[data-q]").forEach(inp => inp.oninput = () => { pLineas[Number(inp.dataset.q)].cantidad = Number(inp.value); actualizarTotalPedido(); });
+  actualizarTotalPedido();
+}
+function actualizarTotalPedido() {
+  $("p-total").textContent = dinero(pLineas.reduce((s, l) => s + l.costo * l.cantidad, 0));
+}
+
+$("p-prov").onchange = () => {};
+$("p-quitar").onclick = () => {
+  if (pSel < 0 || !pLineas[pSel]) return aviso("Selecciona una línea", "error");
+  pLineas.splice(pSel, 1); pSel = Math.min(pSel, pLineas.length - 1); pintarPedido();
+};
+
+$("p-agregar").onclick = async () => {
+  await cargarCat();
+  const todos = (await api("/productos")).filter(p => p.activo);
+  const deps = [...new Set(todos.map(p => p.departamento).filter(Boolean))].sort();
+  let lista = [];
+  abrirModal("Agregar producto al pedido", `
+    <div class="grid-2">
+      <div class="campo"><label>Buscar por nombre o código</label><input id="pa-q" placeholder="Escribe para filtrar"></div>
+      <div class="campo"><label>Filtrar por departamento</label><select id="pa-d"><option value="">Todos los departamentos</option>${deps.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("")}</select></div>
+      <div class="campo"><label>Filtrar por distribuidor</label><select id="pa-v"><option value="">Todos los distribuidores</option>${cat.provs.map(v => `<option value="${v.id}">${esc(v.nombre_empresa)}</option>`).join("")}</select></div>
+      <div class="campo"><label>Cantidad</label><input id="pa-c" type="number" step="any" min="0" value="1"></div>
+    </div>
+    <div class="campo"><label>Producto</label><select id="pa-p" size="8"></select></div>
+    <p id="pa-e" class="err"></p>
+    <div class="acciones"><button class="btn" id="pa-no">Cancelar</button><button class="btn-primario" id="pa-ok">Agregar al pedido</button></div>`);
+  const filtrar = () => {
+    const q = $("pa-q").value.trim().toLowerCase();
+    const d = $("pa-d").value, v = $("pa-v").value;
+    lista = todos.filter(p =>
+      (!q || p.nombre.toLowerCase().includes(q) || (p.codigo_barras || "").includes(q) || (p.clave_interna || "").toLowerCase().includes(q)) &&
+      (!d || p.departamento === d) && (!v || String(p.proveedor_id) === v));
+    $("pa-p").innerHTML = lista.map(p => `<option value="${p.id}">${esc(p.nombre)} · ${esc(provNombre(p.proveedor_id) || "sin distribuidor")} · costo ${dinero(p.precio_compra)}</option>`).join("")
+      || '<option disabled>Sin resultados con esos filtros</option>';
+  };
+  const g = () => {
+    const p = lista.find(x => x.id === Number($("pa-p").value));
+    const c = Number($("pa-c").value);
+    if (!p) return ($("pa-e").textContent = "Elige un producto");
+    if (!(c > 0)) return ($("pa-e").textContent = "Cantidad no válida");
+    pLineas.push({ producto_id: p.id, nombre: p.nombre, costo: p.precio_compra, cantidad: c });
+    cerrarModal(); pintarPedido();
+  };
+  $("pa-q").oninput = filtrar; $("pa-d").onchange = filtrar; $("pa-v").onchange = filtrar;
+  $("pa-ok").onclick = g; modalEnter = g; $("pa-no").onclick = cerrarModal;
+  filtrar();
+  $("pa-q").focus();
+};
+
+$("p-nuevo").onclick = () => {
+  const prov = Number($("p-prov").value);
+  if (!prov) return aviso("Elige primero el distribuidor que lo trae", "error");
+  abrirModal("Producto nuevo (no registrado)", `<div class="grid-2">
+      <div class="campo"><label>Código de barras</label><input id="pn-c"></div>
+      <div class="campo"><label>Clave interna</label><input id="pn-k"></div>
+      <div class="campo" style="grid-column:span 2"><label>Nombre *</label><input id="pn-n"></div>
+      <div class="campo"><label>Costo unitario *</label><input id="pn-co" type="number" step="0.01" min="0"></div>
+      <div class="campo"><label><input id="pn-l" type="checkbox" checked> Controla lotes</label></div>
+    </div><p class="muted">Se registra con precio de venta 0. Después ponle precio desde Inventario.</p>
+    <p id="pn-e" class="err"></p><div class="acciones"><button class="btn" id="pn-no">Cancelar</button><button class="btn-primario" id="pn-ok">Crear y agregar</button></div>`);
+  const g = async () => {
+    try {
+      const nombre = $("pn-n").value.trim();
+      const codigo = $("pn-c").value.trim(), clave = $("pn-k").value.trim();
+      if (!nombre) throw new Error("El nombre es obligatorio");
+      if (!codigo && !clave) throw new Error("Escribe código de barras o clave interna");
+      if ($("pn-co").value === "") throw new Error("Escribe el costo unitario");
+      const p = await api("/productos", { method: "POST", body: JSON.stringify({
+        codigo_barras: codigo || null, clave_interna: clave || null, nombre, proveedor_id: prov,
+        precio_compra: Number($("pn-co").value), precio_venta: 0, maneja_lote: $("pn-l").checked, unidad_medida: "PZA" }) });
+      pLineas.push({ producto_id: p.id, nombre: p.nombre, costo: p.precio_compra, cantidad: 1 });
+      cerrarModal(); pintarPedido();
+      aviso("Producto creado y agregado. Ponle precio de venta en Inventario.");
+    } catch (e) { $("pn-e").textContent = e.message; }
+  };
+  $("pn-ok").onclick = g; $("pn-no").onclick = cerrarModal;
+};
+
+$("p-sugerir").onclick = async () => {
+  await cargarCat();
+  abrirModal("Sugerencia de pedido", `
+    <div class="campo"><label>Distribuidor</label>
+      <select id="sg-p">${cat.provs.map(v => `<option value="${v.id}" ${String(v.id) === $("p-prov").value ? "selected" : ""}>${esc(v.nombre_empresa)}</option>`).join("")}</select></div>
+    <div class="tabla-m" style="max-height:300px"><table class="grilla"><thead><tr><th>Producto</th><th class="n">Existencia</th><th class="n">Vendido (30 días)</th><th class="n">Sugerido</th><th class="n">Costo</th></tr></thead><tbody id="sg-f"></tbody></table></div>
+    <p><b id="sg-t"></b></p>
+    <div class="acciones"><button class="btn" id="sg-no">Cerrar</button><button class="btn-primario" id="sg-usar">Usar esta sugerencia</button></div>`);
+  let sug = null;
+  const cargar = async () => {
+    sug = await api(`/proveedores/${$("sg-p").value}/sugerencia`);
+    $("sg-f").innerHTML = sug.items.map(i => `<tr><td>${esc(i.nombre)}</td><td class="n">${i.stock_actual}</td>
+      <td class="n">${i.vendido_periodo}</td><td class="n">${i.cantidad_sugerida}</td><td class="n">${dinero(i.costo_estimado)}</td></tr>`).join("")
+      || '<tr><td colspan="5" class="muted">Ningún producto está en mínimo para este distribuidor</td></tr>';
+    $("sg-t").textContent = "Costo estimado: " + dinero(sug.costo_estimado);
+  };
+  $("sg-p").onchange = () => cargar().catch(e => aviso(e.message, "error"));
+  $("sg-usar").onclick = () => {
+    if (!sug || !sug.items.length) return aviso("No hay sugerencia que usar", "error");
+    $("p-prov").value = $("sg-p").value;
+    pLineas = sug.items.map(i => ({ producto_id: i.producto_id, nombre: i.nombre, costo: i.precio_compra, cantidad: i.cantidad_sugerida }));
+    pSel = -1; cerrarModal(); pintarPedido();
+    aviso("Sugerencia cargada en el pedido");
+  };
+  $("sg-no").onclick = cerrarModal;
+  cargar().catch(e => aviso(e.message, "error"));
+};
+
+$("p-crear").onclick = async () => {
+  const prov = Number($("p-prov").value);
+  if (!prov) return aviso("Elige el distribuidor", "error");
+  const items = pLineas.filter(l => l.cantidad > 0).map(l => ({ producto_id: l.producto_id, cantidad_pedida: l.cantidad }));
+  if (!items.length) return aviso("Agrega productos al pedido", "error");
+  try {
+    const r = await api("/pedidos", { method: "POST", body: JSON.stringify({ proveedor_id: prov, estado: "PENDIENTE", items }) });
+    aviso(`Pedido #${r.id} creado`);
+    pLineas = []; pSel = -1; pintarPedido();
+  } catch (e) { aviso(e.message, "error"); }
+};
+
+$("p-historial").onclick = async () => {
+  const lista = await api("/pedidos-historial");
+  abrirModal("Historial de pedidos", `<div class="tabla-m" style="max-height:440px"><table class="grilla">
+    <thead><tr><th>#</th><th>Fecha</th><th>Distribuidor</th><th>Estado</th><th class="n">Costo</th><th>Lo que se pidió</th><th></th></tr></thead>
+    <tbody>${lista.map(p => `<tr>
+      <td>${p.id}</td><td>${esc(String(p.fecha_creacion).slice(0, 16))}</td><td>${esc(p.proveedor)}</td><td>${esc(p.estado)}</td>
+      <td class="n">${dinero(p.costo_pagado ?? p.costo_estimado)}</td>
+      <td style="font-size:12px">${p.detalles.map(d => `${d.cantidad_pedida} × ${esc(d.nombre)}${p.estado === "RECIBIDO" ? ` (llegaron ${d.cantidad_recibida})` : ""}`).join("<br>")}</td>
+      <td style="white-space:nowrap">${(p.estado === "PENDIENTE" || p.estado === "SUGERIDO")
+        ? `<button class="btn" data-ver="${p.id}">Verificar llegada</button> <button class="btn peligro" data-can="${p.id}">Cancelar</button>` : ""}</td></tr>`).join("")
+      || '<tr><td colspan="7" class="muted">Sin pedidos</td></tr>'}</tbody></table></div>`);
+  $$("#modal-b [data-ver]").forEach(b => b.onclick = () => { cerrarModal(); abrirVerificacion(Number(b.dataset.ver)).catch(e => aviso(e.message, "error")); });
+  $$("#modal-b [data-can]").forEach(b => b.onclick = async () => {
+    if (!confirm(`¿Cancelar el pedido #${b.dataset.can}? No se sumará stock.`)) return;
+    try { await api(`/pedidos/${b.dataset.can}/cancelar`, { method: "POST" }); aviso("Pedido cancelado"); $("p-historial").click(); }
+    catch (e) { aviso(e.message, "error"); }
+  });
+};
+
+async function abrirVerificacion(id) {
+  const p = await api(`/pedidos/${id}`);
+  pVerif = { id, lineas: p.detalles.map(d => ({
+    detalle_id: d.detalle_id, nombre: d.nombre, maneja: !!d.maneja_lote,
+    pedido: r3(d.cantidad_pedida - d.cantidad_recibida), cantidad: r3(d.cantidad_pedida - d.cantidad_recibida),
+    costo: Number(d.costo_actual) || 0, lote: "", cad: "" })) };
+  $("p-verif-t").textContent = `Verificar llegada · Pedido #${id} · ${p.proveedor}`;
+  $("pv-pag").value = "";
+  $("pv-msg").textContent = "";
+  $("p-verif").classList.remove("oculto");
+  pintarVerif();
+  $("p-verif").scrollIntoView({ behavior: "smooth" });
+}
+
+function pintarVerif() {
+  const L = pVerif.lineas;
+  $("pv-filas").innerHTML = L.map((l, i) => `<tr class="${l.cantidad > 0 ? "" : "tachado"}">
+    <td>${esc(l.nombre)}</td><td class="n">${l.pedido}</td>
+    <td><input data-k="c" data-i="${i}" type="number" min="0" step="any" value="${l.cantidad}" style="width:90px"></td>
+    <td class="n">${dinero(l.costo)}</td>
+    <td>${l.maneja ? `<input data-k="l" data-i="${i}" value="${esc(l.lote)}" style="width:100px">` : "No aplica"}</td>
+    <td>${l.maneja ? `<input data-k="d" data-i="${i}" type="date" value="${esc(l.cad)}">` : ""}</td>
+    <td><button class="btn peligro" data-no="${i}">No llegó</button></td></tr>`).join("");
+  $$("#pv-filas [data-k]").forEach(inp => inp.oninput = () => {
+    const l = L[Number(inp.dataset.i)];
+    if (inp.dataset.k === "c") l.cantidad = Number(inp.value);
+    if (inp.dataset.k === "l") l.lote = inp.value;
+    if (inp.dataset.k === "d") l.cad = inp.value;
+    actualizarDifVerif();
+  });
+  $$("#pv-filas [data-no]").forEach(b => b.onclick = () => { L[Number(b.dataset.no)].cantidad = 0; pintarVerif(); });
+  actualizarDifVerif();
+}
+
+function actualizarDifVerif() {
+  const total = r2(pVerif.lineas.filter(l => l.cantidad > 0).reduce((s, l) => s + l.cantidad * l.costo, 0));
+  const ps = $("pv-pag").value;
+  if (ps === "") { $("pv-dif").textContent = `Según lo que llegó: ${dinero(total)}`; $("pv-dif").className = "muted"; return; }
+  const d = r2(Number(ps) - total);
+  if (Math.abs(d) < 0.005) { $("pv-dif").textContent = `Coincide: ${dinero(total)}`; $("pv-dif").className = "ok"; }
+  else if (d > 0) { $("pv-dif").textContent = `Pagaste ${dinero(d)} más de lo que llegó`; $("pv-dif").className = "err"; }
+  else { $("pv-dif").textContent = `Pagaste ${dinero(-d)} menos de lo que llegó`; $("pv-dif").className = "err"; }
+}
+$("pv-pag").addEventListener("input", actualizarDifVerif);
+$("pv-no").onclick = () => { $("p-verif").classList.add("oculto"); pVerif = null; };
+$("pv-ok").onclick = async () => {
+  $("pv-msg").textContent = "";
+  try {
+    const llegaron = pVerif.lineas.filter(l => l.cantidad > 0);
+    if (!llegaron.length) throw new Error("Ningún producto llegó. Si nada llegó, cancela el pedido desde el historial.");
+    for (const l of llegaron) {
+      if (l.cantidad > l.pedido + 0.0005) throw new Error(`De "${l.nombre}" llegaron más piezas que las pedidas`);
+      if (l.maneja && (!l.lote.trim() || !l.cad)) throw new Error(`"${l.nombre}" requiere lote y fecha de caducidad`);
+    }
+    const quitar = pVerif.lineas.filter(l => !(l.cantidad > 0)).map(l => l.detalle_id);
+    const pagadoStr = $("pv-pag").value;
+    await api(`/pedidos/${pVerif.id}/recibir`, { method: "POST", body: JSON.stringify({
+      recepciones: llegaron.map(l => ({ detalle_id: l.detalle_id, cantidad_recibida: l.cantidad, costo_unitario: l.costo,
+        numero_lote: l.maneja ? l.lote.trim() : null, fecha_caducidad: l.maneja ? l.cad : null })),
+      costo_pagado: pagadoStr === "" ? null : Number(pagadoStr),
+      quitar }) });
+    aviso("Llegada confirmada. Existencias actualizadas.");
+    $("p-verif").classList.add("oculto"); pVerif = null;
+    iniPedidos();
+  } catch (e) { $("pv-msg").textContent = e.message; }
+};
+
+// ================= CAJA =================
+async function cargarCaja() {
+  if (!$("j-fecha").value) $("j-fecha").value = hoy();
+  const f = $("j-fecha").value;
+  const [r, movs] = await Promise.all([api(`/caja/resumen?desde=${f}&hasta=${f}`), api(`/caja/movimientos?fecha=${f}`)]);
+  $("j-kpis").innerHTML = [["Efectivo esperado", r.efectivo_esperado], ["Dinero electrónico", r.saldo_electronico],
+    ["Ventas en efectivo", r.ventas_efectivo_neto], ["Entradas", r.entradas], ["Salidas", r.salidas]]
+    .map(([t, v]) => `<div class="kpi">${t}<b>${dinero(v)}</b></div>`).join("");
+  $("j-filas").innerHTML = movs.map(m => `<tr><td>${esc(String(m.fecha_movimiento).slice(11, 16))}</td>
+    <td>${esc(m.tipo_movimiento)}</td><td>${esc(m.flujo)}</td><td class="n">${dinero(m.monto)}</td><td>${esc(m.descripcion)}</td></tr>`).join("")
+    || '<tr><td colspan="5" class="muted pad">Sin movimientos en esta fecha</td></tr>';
+}
+$("j-ver").onclick = () => cargarCaja().catch(e => aviso(e.message, "error"));
+$("j-fecha").onchange = () => cargarCaja().catch(e => aviso(e.message, "error"));
+$("j-reg").onclick = () => {
+  abrirModal("Registrar movimiento de caja", `
+    <div class="campo"><label>Tipo</label><select id="mv-t">
+      <option value="RETIRO_EFECTIVO">Retiro de efectivo (salida)</option>
+      <option value="RETIRO_TERMINAL">Retiro con terminal (suma $50 electrónico)</option>
+      <option value="INGRESO_GENERAL">Ingreso general (entrada)</option>
+      <option value="INGRESO_DEPOSITO">Ingreso por depósito (electrónico a efectivo)</option></select></div>
+    <div class="grid-2"><div class="campo"><label>Monto</label><input id="mv-m" type="number" step="0.01" min="0.01"></div>
+      <div class="campo"><label>Descripción</label><input id="mv-d"></div></div>
+    <p id="mv-e" class="err"></p>
+    <div class="acciones"><button class="btn" id="mv-no">Cancelar</button><button class="btn-primario" id="mv-ok">Registrar</button></div>`);
+  const g = async () => {
+    try {
+      await api("/caja/movimientos", { method: "POST", body: JSON.stringify({ tipo: $("mv-t").value, monto: Number($("mv-m").value), descripcion: $("mv-d").value.trim() }) });
+      cerrarModal(); aviso("Movimiento registrado"); cargarCaja();
+    } catch (e) { $("mv-e").textContent = e.message; }
+  };
+  $("mv-ok").onclick = g; modalEnter = g; $("mv-no").onclick = cerrarModal;
+};
+
+// ================= PROMOCIONES =================
+let qLista = [], qSel = null;
+
+async function cargarPromos() {
+  qLista = await api("/promociones");
+  if (!qLista.find(p => p.id === qSel)) qSel = null;
+  pintarPromos();
+}
+
+function reglaPromo(p) {
+  if (p.tipo === "NXM") return `Lleva ${p.cant_compra}, paga ${p.cant_pago}`;
+  if (p.tipo === "DESC_PCT") return `${p.porcentaje}% de descuento`;
+  if (p.tipo === "MAYOREO") return `${p.cant_compra} o más piezas a ${dinero(p.precio)} c/u`;
+  if (p.tipo === "SEGUNDO_PCT") return `Segunda pieza con ${p.porcentaje}% de descuento`;
+  return `${p.porcentaje}% si la venta es de ${dinero(p.monto_minimo)} o más`;
+}
+
+function estadoPromo(p) {
+  if (!p.activa) return "Inactiva";
+  const h = hoy();
+  if (p.fecha_fin && p.fecha_fin < h) return '<span class="err">Vencida</span>';
+  if (p.fecha_inicio && p.fecha_inicio > h) return "Programada";
+  return '<span class="ok">Vigente</span>';
+}
+
+function pintarPromos() {
+  $("q-filas").innerHTML = qLista.map(p => `<tr class="${p.id === qSel ? "sel" : ""}" data-id="${p.id}" style="${p.activa ? "" : "color:#8a94a3"}">
+    <td>${esc(p.nombre)}</td><td>${esc(TIPOS_PROMO[p.tipo] || p.tipo)}</td><td>${esc(p.producto || "Toda la venta")}</td>
+    <td>${esc(reglaPromo(p))}</td><td>${p.fecha_inicio || p.fecha_fin ? `${esc(p.fecha_inicio || "desde siempre")} → ${esc(p.fecha_fin || "sin fin")}` : "Sin límite"}</td>
+    <td>${estadoPromo(p)}</td></tr>`).join("")
+    || '<tr><td colspan="6" class="muted pad">Sin promociones. Crea la primera con Nueva promoción.</td></tr>';
+  $$("#q-filas tr[data-id]").forEach(tr => tr.onclick = () => { qSel = Number(tr.dataset.id); pintarPromos(); });
+}
+
+$("q-nueva").onclick = async () => {
+  const prods = (await api("/productos")).filter(p => p.activo);
+  abrirModal("Nueva promoción", `
+    <div class="grid-2">
+      <div class="campo" style="grid-column:span 2"><label>Nombre de la promoción *</label><input id="qn" placeholder="Ej. 2x1 en refrescos"></div>
+      <div class="campo" style="grid-column:span 2"><label>Tipo</label><select id="qt">
+        ${Object.entries(TIPOS_PROMO).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></div>
+      <div class="campo" id="qw-p"><label>Producto</label><select id="qp">${prods.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join("")}</select></div>
+      <div class="campo" id="qw-cc"><label id="qlcc">Cantidad que lleva / mínimo de piezas</label><input id="qcc" type="number" min="1" step="1"></div>
+      <div class="campo" id="qw-cp"><label>Cantidad que paga</label><input id="qcp" type="number" min="1" step="1"></div>
+      <div class="campo" id="qw-pc"><label>Porcentaje de descuento (%)</label><input id="qpc" type="number" min="1" max="100" step="any"></div>
+      <div class="campo" id="qw-pr"><label>Precio especial por pieza</label><input id="qpr" type="number" min="0" step="0.01"></div>
+      <div class="campo" id="qw-mm"><label>Monto mínimo de la venta</label><input id="qmm" type="number" min="0" step="0.01"></div>
+      <div class="campo"><label>Válida desde (vacío = sin inicio)</label><input id="qfi" type="date"></div>
+      <div class="campo"><label>Válida hasta (vacío = sin fin)</label><input id="qff" type="date"></div>
+    </div>
+    <div class="sec" style="border:1px solid #d3dbe6;margin-top:6px"><h3>Ideas</h3>
+      <div class="muted" style="font-size:12px">2x1 · 3x2 · 2da pieza al 50% · 12 o más a precio de mayoreo · 10% en compras de $500 o más</div></div>
+    <p id="qe" class="err"></p>
+    <div class="acciones"><button class="btn" id="qno">Cancelar</button><button class="btn-primario" id="qok">Guardar promoción</button></div>`);
+  const ajustar = () => {
+    const t = $("qt").value;
+    const mostrar = { qw_p: t !== "CARRITO_PCT", qw_cc: t === "NXM" || t === "MAYOREO", qw_cp: t === "NXM", qw_pc: t === "DESC_PCT" || t === "SEGUNDO_PCT" || t === "CARRITO_PCT", qw_pr: t === "MAYOREO", qw_mm: t === "CARRITO_PCT" };
+    const ids = { qw_p: "qw-p", qw_cc: "qw-cc", qw_cp: "qw-cp", qw_pc: "qw-pc", qw_pr: "qw-pr", qw_mm: "qw-mm" };
+    Object.entries(mostrar).forEach(([k, v]) => $(ids[k]).classList.toggle("oculto", !v));
+    $("qlcc").textContent = t === "MAYOREO" ? "Piezas mínimas para el precio especial" : "Lleva (cantidad)";
+  };
+  $("qt").onchange = ajustar; ajustar();
+  const g = async () => {
+    try {
+      const t = $("qt").value;
+      const num = id => ($(id).value === "" ? null : Number($(id).value));
+      const body = { nombre: $("qn").value.trim(), tipo: t,
+        producto_id: t === "CARRITO_PCT" ? null : Number($("qp").value),
+        cant_compra: t === "NXM" || t === "MAYOREO" ? num("qcc") : null,
+        cant_pago: t === "NXM" ? num("qcp") : null,
+        porcentaje: ["DESC_PCT", "SEGUNDO_PCT", "CARRITO_PCT"].includes(t) ? num("qpc") : null,
+        precio: t === "MAYOREO" ? num("qpr") : null,
+        monto_minimo: t === "CARRITO_PCT" ? num("qmm") : null,
+        fecha_inicio: $("qfi").value || null, fecha_fin: $("qff").value || null };
+      await api("/promociones", { method: "POST", body: JSON.stringify(body) });
+      cerrarModal(); aviso("Promoción creada"); cargarPromos();
+    } catch (e) { $("qe").textContent = e.message; }
+  };
+  $("qok").onclick = g; $("qno").onclick = cerrarModal;
+};
+
+$("q-toggle").onclick = async () => {
+  const p = qLista.find(x => x.id === qSel);
+  if (!p) return aviso("Selecciona una promoción", "error");
+  try { await api(`/promociones/${p.id}`, { method: "PATCH", body: JSON.stringify({ activa: !p.activa }) }); cargarPromos(); }
+  catch (e) { aviso(e.message, "error"); }
+};
+$("q-borrar").onclick = async () => {
+  const p = qLista.find(x => x.id === qSel);
+  if (!p) return aviso("Selecciona una promoción", "error");
+  if (!confirm(`¿Eliminar la promoción "${p.nombre}"?`)) return;
+  try { await api(`/promociones/${p.id}`, { method: "DELETE" }); cargarPromos(); }
+  catch (e) { aviso(e.message, "error"); }
+};
+
+// ================= REPORTES (con gráficas) =================
+let charts = [];
+
+async function cargarReportes() {
+  if (!$("r-desde").value) $("r-desde").value = hoy().slice(0, 8) + "01";
+  if (!$("r-hasta").value) $("r-hasta").value = hoy();
+  const d = $("r-desde").value, h = $("r-hasta").value;
+  const [k, g] = await Promise.all([api(`/reportes/dashboard?desde=${d}&hasta=${h}`), api(`/reportes/graficos?desde=${d}&hasta=${h}`)]);
+  $("r-kpis").innerHTML = [["Ventas", dinero(k.ventas)], ["Costo vendido", dinero(k.costo_ventas)],
+    ["Ganancia bruta", dinero(k.ganancia_bruta)], ["Margen", k.margen_pct + "%"], ["Tickets", k.tickets],
+    ["Compras recibidas", dinero(k.inversion_compras)]].map(([t, v]) => `<div class="kpi">${t}<b>${v}</b></div>`).join("");
+  pintarGraficos(g);
+}
+$("r-ver").onclick = () => cargarReportes().catch(e => aviso(e.message, "error"));
+
+function pintarGraficos(g) {
+  if (typeof Chart === "undefined") { $("r-msg").textContent = "No se cargaron las gráficas: revisa tu conexión a internet."; return; }
+  $("r-msg").textContent = "";
+  charts.forEach(c => c.destroy());
+  charts = [];
+  const paleta = ["#2f6fc7", "#3aa655", "#e0a800", "#d9534f", "#7a5cc7", "#17a2b8", "#f0801f", "#6c757d"];
+  charts.push(new Chart($("g1"), { type: "bar", data: { labels: g.por_dia.map(x => x.dia),
+    datasets: [{ label: "Ventas", data: g.por_dia.map(x => x.ventas), backgroundColor: "#2f6fc7" }] },
+    options: { plugins: { legend: { display: false } } } }));
+  charts.push(new Chart($("g2"), { type: "doughnut", data: { labels: g.por_pago.map(x => ETIQ[x.metodo] || x.metodo),
+    datasets: [{ data: g.por_pago.map(x => x.monto), backgroundColor: paleta }] } }));
+  charts.push(new Chart($("g3"), { type: "pie", data: { labels: g.por_departamento.map(x => x.departamento),
+    datasets: [{ data: g.por_departamento.map(x => x.ventas), backgroundColor: paleta }] } }));
+  charts.push(new Chart($("g4"), { type: "bar", data: { labels: g.top.map(x => x.nombre),
+    datasets: [{ label: "Unidades", data: g.top.map(x => x.unidades), backgroundColor: "#3aa655" }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } } } }));
+}
+
+// ================= CONFIGURACIÓN (un solo panel con botones) =================
+const CFG_BOTONES = [
+  ["empresa", "Datos de la empresa", false],
+  ["ticket", "Ticket e impresión", false],
+  ["usuarios", "Usuarios y roles", true],
+  ["pin", "Mi PIN", false],
+  ["sync", "Sincronización con la nube", false],
+  ["prueba", "Imprimir ticket de prueba", false],
+];
+
+async function iniConfig() {
+  $("cfg-grid").innerHTML = CFG_BOTONES.filter(b => !b[2] || usuario.rol === "ADMIN")
+    .map(b => `<button class="cfg-btn" data-cfg="${b[0]}">${b[1]}</button>`).join("");
+  $$("[data-cfg]").forEach(b => b.onclick = () => abrirConfig(b.dataset.cfg).catch(e => aviso(e.message, "error")));
+}
+
+async function abrirConfig(clave) {
+  cfg = await api("/configuracion").catch(() => cfg);
+  if (clave === "empresa") {
+    abrirModal("Datos de la empresa", `<div class="grid-2">
+      <div class="campo" style="grid-column:span 2"><label>Nombre del negocio</label><input id="ce-n" value="${esc(cfg.nombre_negocio)}"></div>
+      <div class="campo" style="grid-column:span 2"><label>Dirección</label><input id="ce-d" value="${esc(cfg.direccion)}"></div>
+      <div class="campo"><label>Teléfono</label><input id="ce-t" value="${esc(cfg.telefono)}"></div>
+      <div class="campo"><label>RFC / identificador fiscal</label><input id="ce-f" value="${esc(cfg.identificador_fiscal)}"></div>
+      <div class="campo" style="grid-column:span 2"><label>Leyenda al pie del ticket</label><input id="ce-l" value="${esc(cfg.leyenda_pie)}"></div>
+    </div><p id="ce-e" class="err"></p><div class="acciones"><button class="btn" id="ce-no">Cancelar</button><button class="btn-primario" id="ce-ok">Guardar</button></div>`);
+    const g = async () => {
+      try {
+        cfg = await api("/configuracion", { method: "PUT", body: JSON.stringify({ valores: {
+          nombre_negocio: $("ce-n").value.trim(), direccion: $("ce-d").value.trim(), telefono: $("ce-t").value.trim(),
+          identificador_fiscal: $("ce-f").value.trim(), leyenda_pie: $("ce-l").value.trim() } }) });
+        cerrarModal(); aviso("Datos de la empresa guardados");
+      } catch (e) { $("ce-e").textContent = e.message; }
+    };
+    $("ce-ok").onclick = g; $("ce-no").onclick = cerrarModal;
+  }
+  if (clave === "ticket") {
+    abrirModal("Ticket e impresión", `<div class="grid-2">
+      <div class="campo"><label>Ancho del ticket</label><select id="ct-a"><option value="80" ${cfg.ancho_ticket === "80" ? "selected" : ""}>80 mm</option><option value="58" ${cfg.ancho_ticket === "58" ? "selected" : ""}>58 mm</option></select></div>
+      <div class="campo"><label>Imprimir al cobrar</label><select id="ct-i"><option value="1" ${cfg.imprimir_automatico === "1" ? "selected" : ""}>Sí</option><option value="0" ${cfg.imprimir_automatico !== "1" ? "selected" : ""}>No</option></select></div>
+      <div class="campo"><label>Mostrar cajero</label><select id="ct-c"><option value="1" ${cfg.mostrar_cajero === "1" ? "selected" : ""}>Sí</option><option value="0" ${cfg.mostrar_cajero !== "1" ? "selected" : ""}>No</option></select></div>
+    </div><p id="ct-e" class="err"></p><div class="acciones"><button class="btn" id="ct-no">Cancelar</button><button class="btn-primario" id="ct-ok">Guardar</button></div>`);
+    const g = async () => {
+      try {
+        cfg = await api("/configuracion", { method: "PUT", body: JSON.stringify({ valores: {
+          ancho_ticket: $("ct-a").value, imprimir_automatico: $("ct-i").value, mostrar_cajero: $("ct-c").value } }) });
+        cerrarModal(); aviso("Configuración de ticket guardada");
+      } catch (e) { $("ct-e").textContent = e.message; }
+    };
+    $("ct-ok").onclick = g; $("ct-no").onclick = cerrarModal;
+  }
+  if (clave === "usuarios") {
+    const pintar = async () => {
+      const lista = await api("/usuarios");
+      $("cu-l").innerHTML = lista.map(u => `<tr><td>${esc(u.nombre)}</td><td>${u.rol === "ADMIN" ? "Administrador" : "Cajero"}</td>
+        <td>${u.tiene_pin ? "Con PIN" : '<span class="err">Sin PIN</span>'}</td>
+        <td><button class="btn" data-rol="${u.id}" data-nuevo="${u.rol === "ADMIN" ? "CAJERO" : "ADMIN"}">${u.rol === "ADMIN" ? "Quitar administrador" : "Hacer administrador"}</button></td></tr>`).join("");
+      $$("#cu-l [data-rol]").forEach(b => b.onclick = async () => {
+        try { await api(`/usuarios/${b.dataset.rol}/rol`, { method: "PATCH", body: JSON.stringify({ rol: b.dataset.nuevo }) }); aviso("Rol actualizado"); pintar(); }
+        catch (e) { aviso(e.message, "error"); }
+      });
+    };
+    abrirModal("Usuarios y roles", `<div class="tabla-m" style="max-height:260px"><table class="grilla"><thead><tr><th>Nombre</th><th>Rol</th><th>PIN</th><th></th></tr></thead><tbody id="cu-l"></tbody></table></div>
+      <h3 style="margin:12px 0 6px;color:#2c5c99">Nuevo usuario</h3>
+      <div class="grid-2"><div class="campo"><label>Nombre</label><input id="cu-n"></div><div class="campo"><label>PIN inicial (4 a 8 dígitos)</label><input id="cu-p" type="password" inputmode="numeric" maxlength="8"></div>
+      <div class="campo"><label>Rol</label><select id="cu-r"><option value="CAJERO">Cajero</option><option value="ADMIN">Administrador</option></select></div></div>
+      <p id="cu-e" class="err"></p><div class="acciones"><button class="btn-primario" id="cu-ok">Crear usuario</button></div>`);
+    $("cu-ok").onclick = async () => {
+      try {
+        await api("/usuarios", { method: "POST", body: JSON.stringify({ nombre: $("cu-n").value.trim(), pin: $("cu-p").value, rol: $("cu-r").value }) });
+        $("cu-n").value = ""; $("cu-p").value = ""; $("cu-e").textContent = ""; aviso("Usuario creado"); pintar();
+      } catch (e) { $("cu-e").textContent = e.message; }
+    };
+    pintar().catch(e => aviso(e.message, "error"));
+  }
+  if (clave === "pin") {
+    abrirModal("Mi PIN", `<div class="campo"><label>Nuevo PIN (4 a 8 dígitos)</label><input id="mp-p" type="password" inputmode="numeric" maxlength="8"></div>
+      <p id="mp-e" class="err"></p><div class="acciones"><button class="btn" id="mp-no">Cancelar</button><button class="btn-primario" id="mp-ok">Cambiar PIN</button></div>`);
+    const g = async () => {
+      try { await api(`/usuarios/${usuario.id}/pin`, { method: "PUT", body: JSON.stringify({ pin: $("mp-p").value }) }); cerrarModal(); aviso("PIN cambiado"); }
+      catch (e) { $("mp-e").textContent = e.message; }
+    };
+    $("mp-ok").onclick = g; modalEnter = g; $("mp-no").onclick = cerrarModal;
+  }
+  if (clave === "sync") {
+    const e = await api("/sync/estado");
+    abrirModal("Sincronización con la nube", `<p>Pendientes de enviar: <b>${e.pendientes}</b> · con error: <b>${e.con_error}</b></p>
+      <p class="muted">La sincronización es automática cada 30 segundos. Puedes enviar ahora:</p>
+      <p id="sy-m"></p><div class="acciones"><button class="btn" id="sy-no">Cerrar</button><button class="btn-primario" id="sy-ok">Enviar pendientes ahora</button></div>`);
+    $("sy-ok").onclick = async () => {
+      const r = await api("/sync/procesar", { method: "POST" });
+      $("sy-m").textContent = r.error ? "Error: " + r.error : `Enviados: ${r.enviados}`;
+    };
+    $("sy-no").onclick = cerrarModal;
+  }
+  if (clave === "prueba") {
+    imprimirTicket({ id: "PRUEBA", fecha_venta: new Date().toLocaleString("es-MX"), cajero: usuario.nombre, cliente: null,
+      lineas: [{ nombre: "Producto de prueba", cantidad: 2, precio_unitario: 10, subtotal: 20 },
+               { nombre: "Otro producto", cantidad: 1, precio_unitario: 15, subtotal: 15 }],
+      total: 35, pagos: [{ metodo_pago: "EFECTIVO", monto_pagado: 40 }], pago_recibido: 40, cambio_entregado: 5 });
+  }
+}
+
+// ================= arranque =================
+(async () => {
+  if (token && usuario) {
+    try { await api("/sync/estado"); await iniciarApp(); return; }
+    catch (_) { cerrarSesion(); return; }
+  }
+  mostrarLogin();
+})();
+</script>
+</body>
+</html>
